@@ -1,0 +1,6 @@
+fonttools[woff]
+brotli
+uharfbuzz
+numpy
+Pillow
+skia-pathops

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arkotery Sans - Specimen</title>
+<style>
+  @font-face {
+    font-family: "Arkotery Sans";
+    src: url("ArkoterySans-VF.woff2") format("woff2-variations"),
+         url("ArkoterySans-VF.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  :root { --w: 400; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px clamp(16px, 5vw, 64px); background: #f4f1ea; color: #17161a;
+         font-family: "Arkotery Sans", system-ui, sans-serif; font-weight: var(--w); }
+  h1 { font-size: clamp(28px, 5vw, 56px); letter-spacing: -0.02em; margin: 0 0 8px; }
+  h2 { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin: 40px 0 12px;
+       border-top: 1px solid #17161a; padding-top: 10px; opacity: .65; }
+  .meta { font-size: 15px; opacity: .7; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 24px 0 8px;
+              font-size: 15px; }
+  input[type=range] { width: min(420px, 70vw); accent-color: #17161a; }
+  .small { font-size: 60%; opacity: .7; }
+  .stack > div { margin: 0 0 .18em; line-height: 1.15; }
+  .giant { font-size: clamp(56px, 12vw, 160px); line-height: .95; letter-spacing: -0.03em; }
+  .mid { font-size: clamp(22px, 3.4vw, 46px); line-height: 1.22; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: clamp(20px, 3vw, 40px); }
+  .chips span { display: inline-block; padding: 4px 10px; border: 1px solid #17161a; border-radius: 999px;
+                margin: 3px 4px 3px 0; font-size: 14px; }
+  .hibit { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hibit button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; border: 1px solid #17161a;
+                  background: transparent; cursor: pointer; }
+  .hibit button[aria-pressed=true] { background: #17161a; color: #f4f1ea; }
+  code { font-family: ui-monospace, monospace; font-size: 85%; }
+</style>
+</head>
+<body>
+<h1>Arkotery Sans</h1>
+<div class="meta">Variable weight 100-900 &middot; Latin, Cyrillic, Vietnamese, Hangul, currency</div>
+
+<div class="controls">
+  <label>Weight <output id="wout">400</output>
+    <input id="wght" type="range" min="100" max="900" step="1" value="400"></label>
+  <span class="chips">
+    <span style="font-weight:100">Thin</span><span style="font-weight:300">Light</span>
+    <span style="font-weight:400">Regular</span><span style="font-weight:600">SemiBold</span>
+    <span style="font-weight:800">ExtraBold</span><span style="font-weight:900">Black</span>
+  </span>
+</div>
+
+<h2>Weights</h2>
+<div class="stack" id="weights">
+  <div style="font-weight:100">Thin 100 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:200">ExtraLight 200 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:300">Light 300 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:400">Regular 400 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:500">Medium 500 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:600">SemiBold 600 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:700">Bold 700 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:800">ExtraBold 800 &mdash; Sphinx of black quartz, judge my vow.</div>
+  <div style="font-weight:900">Black 900 &mdash; Sphinx of black quartz, judge my vow.</div>
+</div>
+
+<h2>Latin &amp; figures</h2>
+<div class="giant">Arkotery Sans 0123</div>
+<div class="mid">The quick brown fox jumps over the lazy dog. 0123456789 &amp; #@?!()[]{} &pound; &euro; &yen; &cent;</div>
+
+<h2>Vietnamese</h2>
+<div class="mid">Tiếng Việt: Trăm năm trong cõi người ta, chữ tài chữ mệnh khéo là ghét nhau.<br>
+Trải qua một cuộc bể dâu, những điều trông thấy mà đau đớn lòng.<br>
+Ả ả Ẻ ẻ Ỏ ỏ Ằ ắ Ẳ ẳ Ẵ ẵ Ầ ấ Ẩ ẩ Ẫ ẫ Ề ế Ể ể Ễ ễ Ồ ố Ổ ổ Ỗ ỗ Ơ ơ Ớ ớ Ờ ờ Ở ở Ỡ ỡ Ợ ợ Ư ư Ứ ứ Ừ ừ Ử ử Ữ ữ Ự ự</div>
+
+<h2>Cyrillic</h2>
+<div class="mid">Съешь же ещё этих мягких французских булок, да выпей чаю.<br>
+Відлітають журавлі й не вертаються &middot; Ўсё добра &middot; Београд &middot; Скопје<br>
+Аа Бб Вв Гг Ґґ Дд Ее Ёё Жж Зз Ии Йй Кк Лл Мм Нн Оо Пп Рр Сс Тт Уу Фф Хх Цц Чч Шш Щщ Ъъ Ыы Ьь Ээ Юю Яя<br>
+Єє Іі Її Ђђ Ћћ Љљ Њњ Џџ Ѕѕ Јј Ѓѓ Ќќ</div>
+
+<h2>Hangul</h2>
+<div class="mid">다람쥐 헌 쳇바퀴에 타고파. 한글은 아름답고 과학적입니다.<br>
+가나다라마바사 아자차카타파하 &middot; 0123456789</div>
+
+<h2>Currency</h2>
+<div class="row">$ &cent; &pound; &yen; &euro; &#x20A9; &#x20A1; &#x20A3; &#x20A4; &#x20A6; &#x20A7; &#x20A8; &#x20AA; &#x20AB; &#x20AD; &#x20AE; &#x20B1; &#x20B2; &#x20B4; &#x20B5; &#x20B8; &#x20B9; &#x20BA; &#x20BC; &#x20BD; &#x20BE; &#x20BF;</div>
+
+<h2>Character variants</h2>
+<div class="row" id="variants">
+  <span>a 4 g l 1</span>
+  <span style="font-feature-settings:'cv23' 1">a 4 g l 1 <span class="small">cv23 Open 4</span></span>
+  <span style="font-feature-settings:'ss07' 1">a 4 g l 1 <span class="small">ss07 Single-storey a</span></span>
+  <span style="font-feature-settings:'cv04' 1">a 4 g l 1 <span class="small">cv04 Geometric u</span></span>
+  <span style="font-feature-settings:'tnum' 1">1111 9999 <span class="small">tnum</span></span>
+</div>
+
+<script>
+  const slider = document.getElementById('wght');
+  const out = document.getElementById('wout');
+  slider.addEventListener('input', () => {
+    document.documentElement.style.setProperty('--w', slider.value);
+    out.textContent = slider.value;
+  });
+</script>
+</body>
+</html>

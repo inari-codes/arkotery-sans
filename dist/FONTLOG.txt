@@ -1,0 +1,77 @@
+FONTLOG for Arkotery Sans
+
+Basic font information
+----------------------
+Arkotery Sans is a variable sans-serif family (weight axis 100-900, default 400) for Latin,
+Cyrillic, Vietnamese and Hangul, with extra currency signs, released with nine matching
+static instances (Thin 100 through Black 900). It is a modified version of
+Wanted Sans Variable, released under the SIL Open Font License 1.1.
+
+Every outline comes from the open base or from parametric geometry drawn for this project.
+No outline, point or kerning pair was taken from any other font.
+
+Files: ArkoterySans-VF.ttf, ArkoterySans-VF.woff2, static/ArkoterySans-{Thin,ExtraLight,
+Light,Regular,Medium,SemiBold,Bold,ExtraBold,Black}.{ttf,woff2}, static/fonts.css, fonts.css,
+specimen.html, OFL.txt, README.md
+
+ChangeLog
+---------
+2026-12-31 (version 1.000)
+
+  1. Base: WantedSansVariable.ttf (Wanted Sans Variable; wght 100-1000, default 400; Latin,
+     Hangul; SIL OFL 1.1, no Reserved Font Name).
+  2. Renamed to Arkotery Sans (PostScript family ArkoterySans, vendor ARKO, version 1.000);
+     trademark name record removed, base URL name record removed, OFL notice in name IDs 13/14,
+     original copyright and design credit kept.
+  3. Weight axis remapped to 100-900 with default 400: new 400-900 map linearly onto base
+     400-1000, and new values below 400 extrapolate toward an extrapolated thin master at
+     old-axis normalised -0.4 (one extra negative gvar tuple per glyph). The nine named instances are
+     Thin 100, ExtraLight 200, Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700,
+     ExtraBold 800 and Black 900; STAT and fvar updated to match.
+  4. Defaults and character variants: default 'a' is double-storey and default '4' is closed.
+     cv03 is now 'Closed 4', cv10 'Double-storey a', cv23 (new) 'Open 4' and ss07
+     'Single-storey a'; cv04 remains 'Geometric u'. Other cv/ss features are unchanged.
+  5. Cyrillic extension: 94 glyphs (Russian, Ukrainian, Belarusian, Serbian, Macedonian,
+     including new parametric Ge with upturned bar, U+0490/U+0491). Shapes are reused from the
+     matching Latin forms where identical, with new geometric forms drawn on the same 176-unit
+     stems at Regular (416 at Black), 164-unit cap bars (392 at Black), cap height 1448 and x-height 1032.
+  6. Vietnamese extension: 70 glyphs. Adds combining hook above (U+0309) and horn (U+031B),
+     four new variable horn letters (Ohorn, ohorn, Uhorn, uhorn), 64 precomposed composites
+     (all 134 precomposed Vietnamese letters are now covered), and extends GPOS mark
+     attachment to hookabovecomb and the horn letters. The hook-above mark is a rounded
+     question-mark arc; circumflex with acute/grave/hook cascades the tone onto the circumflex's
+     upper-right shoulder (inspired by Google Sans Flex). Its outer radius and stroke grow
+     with weight while keeping the inner counter open (60->100 units), so the heavy hook
+     never turns into a solid pac-man wedge; the horn mark/letters thicken at heavy weights
+     too. Other stacked marks keep 340 units at Regular and gain 60 units of
+     extra clearance at Black; win/hhea vertical metrics are raised to 2480/-600 to cover the
+     tallest stacks and the base icon glyphs.
+  7. Currency extension: 21 new signs (U+20A1 U+20A3 U+20A4 U+20A6 U+20A7 U+20A8 U+20AA
+     U+20AB U+20AD U+20AE U+20B1 U+20B2 U+20B4 U+20B5 U+20B8 U+20B9 U+20BA U+20BC U+20BD
+     U+20BE U+20BF), built from the base letters where the sign is based on one and otherwise
+     from the same geometric outline kit.
+  8. Thin-weight normalisation: the added Cyrillic, currency and Vietnamese outlines are
+     evaluated at an explicit Thin master matched to the base Thin (80-unit stems,
+     73-unit bars); the hook above keeps an open inner counter at Thin (inner radius 97)
+     and horn marks/letters use a 76-80 unit tip, so hairline strokes stay consistent
+     across scripts at weights 100-300. Overlap removal unions 38 of the 185 added glyphs
+     (Cyrillic, Vietnamese horn letters, currency) with skia-pathops where all three
+     masters are point-compatible; glyphs whose masters cannot be unioned compatibly, and
+     direct copies of base shapes, keep the base's same-winding overlap convention.
+  9. OS/2 Unicode ranges recalculated (adds Cyrillic and Latin Extended Additional bits).
+ 10. Base brand assets removed: the PUA logo/wordmark glyphs U+F0000-U+F0003 (the 'wanted'
+     wordmark and logo), their cmap mappings, the 'wanted_logo' ligature rule and its
+     contextual lookups, and their kerning entries. The final font has 12,844 glyphs.
+ 11. Static instances: nine static TTFs (Thin 100, ExtraLight 200, Light 300, Regular 400,
+     Medium 500, SemiBold 600, Bold 700, ExtraBold 800, Black 900) are instantiated from
+     the finalized variable font. Each has no fvar/gvar tables, weight class and RIBBI
+     Regular/Bold bits set, a single-weight STAT table, and shared typographic family
+     'Arkotery Sans' with weight-specific legacy family names except Regular and Bold.
+     Each static weight is also shipped as WOFF2 with a static/fonts.css stylesheet.
+
+Acknowledgements
+----------------
+Original design (Wanted Sans): Kil Hyung-jin and Kang Hanbin, Wanted Lab, Inc.
+Hangul (from Source Han Sans): Jang Soo-young and Kang Joo-yeon, Sandoll Communications.
+Copyright 2024 The Wanted Sans Project Authors.
+Modifications: The Arkotery Sans Project Authors.

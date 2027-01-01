@@ -46,8 +46,7 @@ ChangeLog
      with weight while keeping the inner counter open (60->100 units), so the heavy hook
      never turns into a solid pac-man wedge; the horn mark/letters thicken at heavy weights
      too. Other stacked marks keep 340 units at Regular and gain 60 units of
-     extra clearance at Black; win/hhea vertical metrics are raised to 2480/-600 to cover the
-     tallest stacks and the base icon glyphs.
+     extra clearance at Black.
   7. Currency extension: 21 new signs (U+20A1 U+20A3 U+20A4 U+20A6 U+20A7 U+20A8 U+20AA
      U+20AB U+20AD U+20AE U+20B1 U+20B2 U+20B4 U+20B5 U+20B8 U+20B9 U+20BA U+20BC U+20BD
      U+20BE U+20BF), built from the base letters where the sign is based on one and otherwise
@@ -70,6 +69,11 @@ ChangeLog
      Regular/Bold bits set, a single-weight STAT table, and shared typographic family
      'Arkotery Sans' with weight-specific legacy family names except Regular and Bold.
      Each static weight is also shipped as WOFF2 with a static/fonts.css stylesheet.
+ 12. Vertical metrics match Pretendard Variable (UPM 2048): hhea and OS/2 typo
+     ascender/descender/line gap 1950/-494/0, usWinAscent/usWinDescent 1950/494,
+     and OS/2 version 4 with USE_TYPO_METRICS set, giving the same 2444-unit line box instead of
+     the previous expanded 2480/-600 line box. Tall stacked accents and icon
+     glyphs may extend beyond the line box, as in Pretendard.
 
 Acknowledgements
 ----------------

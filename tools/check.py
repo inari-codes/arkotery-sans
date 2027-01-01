@@ -80,6 +80,28 @@ def check_files():
     check("SIL OPEN FONT LICENSE Version 1.1" in ofl, "OFL.txt missing OFL text")
 
 
+# Pretendard Variable 1.3.9 vertical metrics at UPM 2048.
+PRETENDARD_ASCENT = 1950
+PRETENDARD_DESCENT = -494
+PRETENDARD_WIN_DESCENT = 494
+
+
+def check_vertical_metrics(font, label):
+    o = font["OS/2"]
+    h = font["hhea"]
+    check(o.version >= 4, f"{label}: OS/2 version {o.version} < 4 needed for USE_TYPO_METRICS")
+    check(h.ascent == PRETENDARD_ASCENT and h.descent == PRETENDARD_DESCENT and h.lineGap == 0,
+          f"{label}: hhea metrics {h.ascent}/{h.descent}/{h.lineGap} != Pretendard 1950/-494/0")
+    check(o.sTypoAscender == PRETENDARD_ASCENT and o.sTypoDescender == PRETENDARD_DESCENT
+          and o.sTypoLineGap == 0,
+          f"{label}: typo metrics {o.sTypoAscender}/{o.sTypoDescender}/{o.sTypoLineGap} "
+          "!= Pretendard 1950/-494/0")
+    check(o.usWinAscent == PRETENDARD_ASCENT and o.usWinDescent == PRETENDARD_WIN_DESCENT,
+          f"{label}: win metrics {o.usWinAscent}/{o.usWinDescent} != Pretendard 1950/494")
+    check(bool(o.fsSelection & (1 << 7)),
+          f"{label}: USE_TYPO_METRICS bit not set (fsSelection {o.fsSelection:#x})")
+
+
 def check_font(font, label="ttf"):
     section(f"fonts: {label}")
     cmap = font.getBestCmap()
@@ -95,10 +117,7 @@ def check_font(font, label="ttf"):
     check(o.sCapHeight == 1448, f"{label}: cap height {o.sCapHeight} != base 1448")
     check(font["glyf"]["x"].yMax == 1032,
           f"{label}: default x glyph top {font['glyf']['x'].yMax} != base 1032")
-    check(o.usWinAscent >= 2440 and o.usWinDescent >= 600,
-          f"{label}: win metrics {o.usWinAscent}/{o.usWinDescent} do not cover bounds")
-    check(font["hhea"].ascent >= 2440 and -font["hhea"].descent >= 600,
-          f"{label}: hhea metrics {font['hhea'].ascent}/{font['hhea'].descent} do not cover bounds")
+    check_vertical_metrics(font, label)
     check(bool(o.ulUnicodeRange1 & (1 << 9)), f"{label}: Cyrillic Unicode range bit missing")
     check(bool(o.ulUnicodeRange3 & (1 << 3)), f"{label}: Latin Extended Additional bit missing")
 
@@ -515,14 +534,11 @@ def check_statics(vf):
               f"{label}: RIBBI style bit wrong (fsSelection {fs:#x})")
         check(f["head"].macStyle & 0x3 == (0x1 if is_bold else 0x0),
               f"{label}: macStyle bold/italic bits wrong ({f['head'].macStyle})")
-        check(f["OS/2"].usWinAscent == 2480 and f["OS/2"].usWinDescent == 600,
-              f"{label}: win metrics {f['OS/2'].usWinAscent}/{f['OS/2'].usWinDescent}")
+        check_vertical_metrics(f, label)
         check(f["OS/2"].sxHeight == 1032 and f["OS/2"].sCapHeight == 1448,
               f"{label}: x/cap height {f['OS/2'].sxHeight}/{f['OS/2'].sCapHeight} != 1032/1448")
         check(f["glyf"]["x"].yMax == 1032,
               f"{label}: x glyph top {f['glyf']['x'].yMax} != base 1032")
-        check(f["hhea"].ascent == 2480 and f["hhea"].descent == -600,
-              f"{label}: hhea metrics {f['hhea'].ascent}/{f['hhea'].descent}")
         check(f.getBestCmap() == vf_cmap, f"{label}: cmap differs from VF")
 
         # Names follow the RIBBI model: legacy family groups Regular+Bold,
@@ -720,10 +736,7 @@ def check_instances():
                    if hasattr(g, "yMax") and getattr(g, "numberOfContours", 0) not in (0, None))
         ymin = min((g.yMin, gn) for gn, g in gs.glyphs.items()
                    if hasattr(g, "yMin") and getattr(g, "numberOfContours", 0) not in (0, None))
-        asc = max(inst["OS/2"].usWinAscent, inst["hhea"].ascent)
-        desc = max(inst["OS/2"].usWinDescent, -inst["hhea"].descent)
-        check(ymax[0] <= asc, f"wght {w}: top {ymax} exceeds ascent {asc}")
-        check(-ymin[0] <= desc, f"wght {w}: bottom {ymin} exceeds descent {desc}")
+        check_vertical_metrics(inst, f"wght {w}")
         check(inst["OS/2"].sxHeight == 1032 and inst["OS/2"].sCapHeight == 1448,
               f"wght {w}: OS/2 x/cap {inst['OS/2'].sxHeight}/{inst['OS/2'].sCapHeight} != 1032/1448")
         check(inst["glyf"]["x"].yMax == 1032,

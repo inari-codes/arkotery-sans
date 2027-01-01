@@ -28,11 +28,17 @@ DIST = os.path.join(ROOT, "dist")
 STATIC = os.path.join(DIST, "static")
 YEAR = datetime.date.today().year
 
-# global vertical extents at wght 900 (stacked Vietnamese accents, icon glyphs)
-HHEA_ASCENT = 2480
-HHEA_DESCENT = -600
-WIN_ASCENT = 2480
-WIN_DESCENT = 600
+# Vertical metrics matched to Pretendard Variable 1.3.9 (UPM 2048): hhea and OS/2
+# typo 1950/-494 with line gap 0, win 1950/494, USE_TYPO_METRICS set.  The line box
+# is 2444 units (1.193 em), matching Pretendard; tall stacked marks and icon glyphs
+# may paint outside it, just as Pretendard's own 2172-unit ascender does.
+HHEA_ASCENT = 1950
+HHEA_DESCENT = -494
+TYPO_ASCENT = 1950
+TYPO_DESCENT = -494
+TYPO_LINE_GAP = 0
+WIN_ASCENT = 1950
+WIN_DESCENT = 494
 
 
 def log(*a):
@@ -222,6 +228,12 @@ def finalize(f):
     os2.achVendID = naming.VENDOR
     os2.usWinAscent = WIN_ASCENT
     os2.usWinDescent = WIN_DESCENT
+    os2.sTypoAscender = TYPO_ASCENT
+    os2.sTypoDescender = TYPO_DESCENT
+    os2.sTypoLineGap = TYPO_LINE_GAP
+    if os2.version < 4:
+        os2.version = 4                  # bits 7-9 valid from OS/2 version 4
+    os2.fsSelection |= 1 << 7          # USE_TYPO_METRICS
     os2.recalcUnicodeRanges(f)
     strip_base_branding(f)
     f["hhea"].ascent = HHEA_ASCENT
@@ -340,8 +352,7 @@ def fontlog(font):
         "     with weight while keeping the inner counter open (60->100 units), so the heavy hook",
         "     never turns into a solid pac-man wedge; the horn mark/letters thicken at heavy weights",
         "     too. Other stacked marks keep 340 units at Regular and gain 60 units of",
-        "     extra clearance at Black; win/hhea vertical metrics are raised to 2480/-600 to cover the",
-        "     tallest stacks and the base icon glyphs.",
+        "     extra clearance at Black.",
         "  7. Currency extension: 21 new signs (U+20A1 U+20A3 U+20A4 U+20A6 U+20A7 U+20A8 U+20AA",
         "     U+20AB U+20AD U+20AE U+20B1 U+20B2 U+20B4 U+20B5 U+20B8 U+20B9 U+20BA U+20BC U+20BD",
         "     U+20BE U+20BF), built from the base letters where the sign is based on one and otherwise",
@@ -364,6 +375,11 @@ def fontlog(font):
         "     Regular/Bold bits set, a single-weight STAT table, and shared typographic family",
         "     'Arkotery Sans' with weight-specific legacy family names except Regular and Bold.",
         "     Each static weight is also shipped as WOFF2 with a static/fonts.css stylesheet.",
+        " 12. Vertical metrics match Pretendard Variable (UPM 2048): hhea and OS/2 typo",
+        "     ascender/descender/line gap 1950/-494/0, usWinAscent/usWinDescent 1950/494,",
+        "     and OS/2 version 4 with USE_TYPO_METRICS set, giving the same 2444-unit line box instead of",
+        "     the previous expanded 2480/-600 line box. Tall stacked accents and icon",
+        "     glyphs may extend beyond the line box, as in Pretendard.",
         "",
         "Acknowledgements",
         "-" * 16,
@@ -427,6 +443,8 @@ weight axis and new defaults for `a` and `4`.
 - **Glyphs:** {glyph_count} (12,663 base glyphs minus 4 removed base-logo glyphs, plus 185 additions)
 - **Format:** variable TrueType (`fvar`/`gvar`/`STAT`), plus nine static TrueType instances,
   each with TTF and WOFF2
+- **Vertical metrics:** match Pretendard Variable (`hhea`/typo 1950/-494/0, `usWin` 1950/494,
+  `USE_TYPO_METRICS` set; 2444-unit line box at UPM 2048)
 
 ## Files
 

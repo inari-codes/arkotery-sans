@@ -1,10 +1,10 @@
 Arkotery Sans checks
-run: 2027-01-01 10:13:54
+run: 2027-01-01 10:46:58
 font: dist/ArkoterySans-VF.ttf
 glyphs: 12844
 TTF bytes: 6301984
-WOFF2 bytes: 1881656
-static files: 18 (31863184 bytes)
+WOFF2 bytes: 1881388
+static files: 18 (31862160 bytes)
 result: PASS (0 failures)
 
 ArkoterySans-VF.ttf: 12844 glyphs with gvar data.

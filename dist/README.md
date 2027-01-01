@@ -14,6 +14,8 @@ weight axis and new defaults for `a` and `4`.
 - **Glyphs:** 12844 (12,663 base glyphs minus 4 removed base-logo glyphs, plus 185 additions)
 - **Format:** variable TrueType (`fvar`/`gvar`/`STAT`), plus nine static TrueType instances,
   each with TTF and WOFF2
+- **Vertical metrics:** match Pretendard Variable (`hhea`/typo 1950/-494/0, `usWin` 1950/494,
+  `USE_TYPO_METRICS` set; 2444-unit line box at UPM 2048)
 
 ## Files
 

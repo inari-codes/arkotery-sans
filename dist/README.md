@@ -61,8 +61,8 @@ Each static font has the same character set and OpenType features as the variabl
 - `cv03` Closed 4, `cv23` Open 4 (default is closed), `cv10` Double-storey a, `ss07` Single-storey a
   (default is double-storey), `cv04` Geometric u, plus the base's other `cv01`-`cv22` and
   `ss01`-`ss16` sets, `tnum`, `pnum`, `zero`, `frac`, `sups`, `subs`, `case`, `locl` (and more).
-- Combining U+0309 (hook above) and U+031B (horn) are included and taking part in mark positioning;
-  all 134 precomposed Vietnamese letters are present.
+- Combining U+0309 (hook above) and U+031B (horn) are included and take part in mark positioning;
+  all 134 precomposed Vietnamese letters are present and kern like their Latin base letters.
 
 ## Building
 
@@ -85,4 +85,4 @@ and use a new name. The base declares no Reserved Font Name.
 
 Original design: Kil Hyung-jin and Kang Hanbin, Wanted Lab, Inc. Hangul from Source Han Sans by
 Jang Soo-young and Kang Joo-yeon, Sandoll Communications. Copyright 2024 The Wanted Sans Project
-Authors. Modifications copyright 2026 The Arkotery Sans Project Authors.
+Authors. Modifications copyright 2027 The Arkotery Sans Project Authors.

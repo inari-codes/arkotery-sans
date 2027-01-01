@@ -110,6 +110,18 @@ def emit_glyph(contours):
     return pen.glyph()
 
 
+def rotate_to_oncurve(contours):
+    """Rotate each contour so its first point is on-curve.  emit_glyph() does this too;
+    doing it before building gvar deltas keeps the stored outline point order identical to
+    the order used for the master-to-master deltas (mirrored contours otherwise start
+    with off-curve points and their deltas land on the wrong points at Black/Thin)."""
+    out = []
+    for c in contours:
+        idx = next((i for i, p in enumerate(c) if p[2]), 0)
+        out.append(list(c[idx:]) + list(c[:idx]))
+    return out
+
+
 def normalize_topology(contours):
     """Rotate each contour to start at an on-curve point (so extracted base outlines can be
     compared/passed through geometry helpers consistently)."""
@@ -358,6 +370,9 @@ class Adder:
         adv4, c4 = spec(m4)
         adv9, c9 = spec(m9)
         adv100, c100 = spec(m100)
+        c4 = rotate_to_oncurve(c4)
+        c9 = rotate_to_oncurve(c9)
+        c100 = rotate_to_oncurve(c100)
         self._check_topology(name, c4, c9, c100)
         merged = False
         if merge:
@@ -374,6 +389,9 @@ class Adder:
                  for (x, y, on), (x9, y9, _) in zip(a, b)]
                 for a, b in zip(c4, c9)]
         adv100 = int(round(adv4 - THIN_FACTOR * (adv9 - adv4)))
+        c4 = rotate_to_oncurve(c4)
+        c9 = rotate_to_oncurve(c9)
+        c100 = rotate_to_oncurve(c100)
         self._check_topology(name, c4, c9, c100)
         if merge:
             c4, c9, c100, merged = merge_masters(name, c4, c9, c100, log=self.log)

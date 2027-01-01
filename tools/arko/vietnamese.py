@@ -14,7 +14,7 @@ STACK = 340
 # extra clearance for the tone mark at the Black master, where the marks grow taller
 STACK_EXTRA_900 = 60
 # Circumflex + acute/grave/hook: cascade the tone mark onto the upper-right shoulder
-# of the circumflex instead of stacking it dead-centre (follows Google Sans Flex).
+# of the circumflex instead of stacking it dead-centre (visual study of Google Sans).
 # Values per tone: (extra dx at 400, extra dx at 900, tone dy offset at 400/900).
 CIRC_CASCADE = {
     "acutecomb": (260, 326, 259, 293),
@@ -27,7 +27,7 @@ CIRC_CASCADE = {
 def _hook_shape(m):
     """Hook above (dấu hỏi): an open question-mark arc with a flat-cut upper-left
     terminal and a lower tail that curls back to the left, in the spirit of Google
-    Sans Flex and built from the same quadratic arcs as the rest of the font.
+    Sans and built from the same quadratic arcs as the rest of the font.
 
     The stroke grows with the weight, but the Thin master is normalised to the
     base hairline (75 units radial) and the inner counter is kept open explicitly
@@ -244,58 +244,171 @@ def add_vietnamese(adder):
         adder.add_composite(name, comps, cmap=cp, kind="base")
 
 
-# --------------------------------------------------------------------------- GPOS marks
+# --------------------------------------------------------------------------- GPOS
+def glyph_base_map():
+    """Map every added Vietnamese glyph to the base Latin letter whose kerning and
+    mark anchors it should inherit.  Composites built on horn letters resolve through
+    them (uni1EDA -> Ohorn -> O) so the target always exists in the base GPOS tables."""
+    horn = {"Ohorn": "O", "ohorn": "o", "Uhorn": "U", "uhorn": "u"}
+    direct = {name: base for name, cp, base, marks in _composites()}
+
+    def resolve(name):
+        seen = set()
+        while name in horn or name in direct:
+            if name in seen:
+                raise ValueError(f"cyclic Vietnamese base mapping at {name}")
+            seen.add(name)
+            name = horn[name] if name in horn else direct[name]
+        return name
+
+    out = {name: resolve(name) for name in list(horn) + list(direct)}
+    return out
+
+
+def _sort_parallel(names, records, gid):
+    order = sorted(range(len(names)), key=lambda i: gid[names[i]])
+    return [names[i] for i in order], [records[i] for i in order]
+
+
 def extend_mark_positioning(font):
-    """Let the new combining marks (and horn letters) take part in the base's mark
-    attachment.  hookabovecomb joins the above-mark class of the main MarkBasePos
-    lookup with the same anchor as acutecomb, so it lands where the precomposed
-    composites put it.  The four horn letters are added as mark bases, copying the
-    anchors of O/o/U/u."""
-    from fontTools.ttLib.tables.otTables import MarkRecord, BaseRecord, Anchor
+    """Let the added Vietnamese glyphs take part in the base's GPOS:
 
-    def cp(p):
-        return None if p is None else (p.XCoordinate, p.YCoordinate)
+    * every new letter/composite is added to the matching PairPos class definitions
+      (left and right side, in both Format 1 pair sets and Format 2 class kerning)
+      and contextual coverages, so it kerns exactly like the Latin base letter;
+    * the same letters are added to every MarkBasePos lookup as mark bases with the
+      anchors of their base letter, and hookabovecomb joins the above-mark class
+      with acutecomb's anchor.
+    """
+    from fontTools.ttLib.tables import otTables as ot
+    from copy import deepcopy
 
-    lookups = font["GPOS"].table.LookupList.Lookup
+    base_of = glyph_base_map()
+    gid = {name: i for i, name in enumerate(font.getGlyphOrder())}
+    gpos = font["GPOS"].table
+    lookups = gpos.LookupList.Lookup
+
+    # ---- kerning: PairPos Format 1 / Format 2 -----------------------------------------
+    for lk in lookups:
+        if lk.LookupType != 2:
+            continue
+        for st in lk.SubTable:
+            if st.Format == 1:
+                cov = list(st.Coverage.glyphs)
+                psets = list(st.PairSet)
+                if not cov:
+                    continue
+                # right side: for every pair record of a base letter, add a record with
+                # the same values for each added glyph derived from that base.
+                for ps in psets:
+                    recs = ps.PairValueRecord
+                    by_second = {r.SecondGlyph: r for r in recs}
+                    added = []
+                    for new, base in base_of.items():
+                        if new in by_second or base not in by_second:
+                            continue
+                        nr = deepcopy(by_second[base])
+                        nr.SecondGlyph = new
+                        added.append(nr)
+                    if added:
+                        recs.extend(added)
+                        recs.sort(key=lambda r: gid[r.SecondGlyph])
+                        ps.PairValueCount = len(recs)
+                # left side: every added glyph whose base has a PairSet gets a copy of
+                # the (already extended) PairSet.
+                cov_index = {g: i for i, g in enumerate(cov)}
+                items = list(zip(cov, psets))
+                existing = set(cov)
+                changed = False
+                for new, base in base_of.items():
+                    if new in existing or base not in cov_index:
+                        continue
+                    items.append((new, deepcopy(psets[cov_index[base]])))
+                    existing.add(new)
+                    changed = True
+                if changed:
+                    items.sort(key=lambda t: gid[t[0]])
+                    st.Coverage.glyphs = [t[0] for t in items]
+                    st.PairSet = [t[1] for t in items]
+                    st.PairSetCount = len(items)
+            elif st.Format == 2:
+                cov = st.Coverage.glyphs
+                cov_set = set(cov)
+                c1 = st.ClassDef1.classDefs
+                c2 = st.ClassDef2.classDefs
+                orig_c1 = dict(c1)
+                orig_c2 = dict(c2)
+                changed = False
+                for new, base in base_of.items():
+                    # left side: only letters present in Coverage take part in PairPos.
+                    if new not in cov_set and base in cov_set:
+                        cov.append(new)
+                        cov_set.add(new)
+                        changed = True
+                        cls1 = orig_c1.get(base, 0)
+                        if cls1:
+                            c1[new] = cls1
+                    # right side is class-defined whether or not the base is in
+                    # Coverage (e.g. punctuation lookups kern against all letters).
+                    cls2 = orig_c2.get(base, 0)
+                    if cls2:
+                        c2[new] = cls2
+                if changed:
+                    cov.sort(key=gid.__getitem__)
+
+    # ---- contextual positioning coverages ---------------------------------------------
+    for lk in lookups:
+        if lk.LookupType != 8:
+            continue
+        for st in lk.SubTable:
+            for attr in ("BacktrackCoverage", "InputCoverage", "LookAheadCoverage"):
+                covs = getattr(st, attr, None)
+                if not covs:
+                    continue
+                if isinstance(covs, ot.Coverage):
+                    covs = [covs]
+                for cov in covs:
+                    if not isinstance(cov, ot.Coverage):
+                        continue
+                    present = set(cov.glyphs)
+                    extra = [new for new, base in base_of.items()
+                             if base in present and new not in present]
+                    if extra:
+                        cov.glyphs = sorted(cov.glyphs + extra, key=gid.__getitem__)
+
+    # ---- mark attachment: MarkBasePos ------------------------------------------------
     for lk in lookups:
         if lk.LookupType != 4:
             continue
         for st in lk.SubTable:
             if st.Format != 1:
                 continue
+            # hook above joins every mark lookup that has the acute above it.
             marks = list(st.MarkCoverage.glyphs)
-            bases = list(st.BaseCoverage.glyphs)
-            if "acutecomb" not in marks or "A" not in bases:
-                continue
-            if "hookabovecomb" not in marks:
+            if "acutecomb" in marks and "hookabovecomb" not in marks:
                 acute = marks.index("acutecomb")
-                arec = st.MarkArray.MarkRecord[acute]
-                anchor = Anchor()
-                anchor.Format = 1
-                anchor.XCoordinate, anchor.YCoordinate = cp(arec.MarkAnchor)
-                mr = MarkRecord()
-                mr.Class = arec.Class
-                mr.MarkAnchor = anchor
-                st.MarkCoverage.glyphs.append("hookabovecomb")
-                st.MarkArray.MarkRecord.append(mr)
-                st.MarkArray.MarkCount = len(st.MarkArray.MarkRecord)
-
-            for new, old in (("Ohorn", "O"), ("ohorn", "o"), ("Uhorn", "U"), ("uhorn", "u")):
-                if new in bases or old not in bases:
+                mr = deepcopy(st.MarkArray.MarkRecord[acute])
+                marks.append("hookabovecomb")
+                recs = list(st.MarkArray.MarkRecord) + [mr]
+                marks, recs = _sort_parallel(marks, recs, gid)
+                st.MarkCoverage.glyphs = marks
+                st.MarkArray.MarkRecord = recs
+                st.MarkArray.MarkCount = len(recs)
+            # every added letter copies the anchors of its base letter in this lookup.
+            bases = list(st.BaseCoverage.glyphs)
+            base_index = {g: i for i, g in enumerate(bases)}
+            base_recs = list(st.BaseArray.BaseRecord)
+            existing = set(bases)
+            items = list(zip(bases, base_recs))
+            changed = False
+            for new, base in base_of.items():
+                if new in existing or base not in base_index:
                     continue
-                oi = bases.index(old)
-                oldrec = st.BaseArray.BaseRecord[oi]
-                brec = BaseRecord()
-                brec.BaseAnchor = []
-                for a in oldrec.BaseAnchor:
-                    if a is None:
-                        brec.BaseAnchor.append(None)
-                    else:
-                        na = Anchor()
-                        na.Format = 1
-                        na.XCoordinate, na.YCoordinate = cp(a)
-                        brec.BaseAnchor.append(na)
-                st.BaseCoverage.glyphs.append(new)
-                st.BaseArray.BaseRecord.append(brec)
-                st.BaseArray.BaseCount = len(st.BaseArray.BaseRecord)
-                bases.append(new)
+                items.append((new, deepcopy(base_recs[base_index[base]])))
+                existing.add(new)
+                changed = True
+            if changed:
+                items.sort(key=lambda t: gid[t[0]])
+                st.BaseCoverage.glyphs = [t[0] for t in items]
+                st.BaseArray.BaseRecord = [t[1] for t in items]
+                st.BaseArray.BaseCount = len(items)

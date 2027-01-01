@@ -4,6 +4,7 @@ Usage:  python tools/check.py [--skip-instances]
 Checks: dist/ArkoterySans-VF.{ttf,woff2} and the nine static families in dist/static/.
 Exits non-zero if any gate fails.
 """
+import datetime
 import os
 import sys
 import time
@@ -72,7 +73,8 @@ def check_files():
     check(len(font_paths) == 20, f"expected 20 font files in dist (2 VF + 18 static), got {len(font_paths)}")
     ofl = open(os.path.join(DIST, "OFL.txt"), encoding="utf-8").read()
     base_ofl = open(os.path.join(ROOT, "base", "OFL.txt"), encoding="utf-8").read()
-    check(ofl.startswith("Copyright 2026 The Arkotery Sans Project Authors (modifications)\n"),
+    year = datetime.date.today().year
+    check(ofl.startswith(f"Copyright {year} The Arkotery Sans Project Authors (modifications)\n"),
           "OFL.txt missing modification copyright line")
     check(ofl.endswith(base_ofl), "OFL.txt does not contain the base licence byte for byte")
     check("SIL OPEN FONT LICENSE Version 1.1" in ofl, "OFL.txt missing OFL text")
@@ -89,6 +91,10 @@ def check_font(font, label="ttf"):
     check(font["OS/2"].usWeightClass == 400, f"{label}: usWeightClass")
     check(font["OS/2"].fsSelection & (1 << 6), f"{label}: REGULAR style bit not set")
     o = font["OS/2"]
+    check(o.sxHeight == 1032, f"{label}: x-height {o.sxHeight} != base 1032")
+    check(o.sCapHeight == 1448, f"{label}: cap height {o.sCapHeight} != base 1448")
+    check(font["glyf"]["x"].yMax == 1032,
+          f"{label}: default x glyph top {font['glyf']['x'].yMax} != base 1032")
     check(o.usWinAscent >= 2440 and o.usWinDescent >= 600,
           f"{label}: win metrics {o.usWinAscent}/{o.usWinDescent} do not cover bounds")
     check(font["hhea"].ascent >= 2440 and -font["hhea"].descent >= 600,
@@ -192,6 +198,9 @@ def check_font(font, label="ttf"):
           f"{label}: new marks not classed as marks in GDEF")
     check(gdef.get("uni1EA2") == 1 and gdef.get("Ohorn") == 1,
           f"{label}: new letters/composites not classed as bases in GDEF")
+    added_base_chars = "".join(dict.fromkeys(RUS + UKR + CYR_EXTRA + "".join(chr(c) for c in CURRENCY_NEW)))
+    bad_gdef = [ch for ch in added_base_chars if gdef.get(cmap[ord(ch)]) != 1]
+    check(not bad_gdef, f"{label}: added Cyrillic/currency glyphs not GDEF bases: {''.join(bad_gdef[:8])}")
 
     # gvar sanity
     if "gvar" in font:
@@ -264,6 +273,16 @@ def check_shaping(path):
     check(len(names("한국어")) == 3, "Hangul syllables not shaped one-to-one")
     # Cyrillic shaping
     check(len(names("Привет, мир!")) == 12, "Russian phrase glyph count")
+    # Every added Cyrillic letter and currency sign must shape to one real base glyph
+    # with a positive advance (no fallback, mark decomposition or blank sign).
+    for label, chars in (("Cyrillic", RUS + UKR + CYR_EXTRA),
+                         ("currency", "".join(chr(c) for c in CURRENCY_NEW))):
+        bad = []
+        for ch in dict.fromkeys(chars):
+            res = shape(hbf, ch)
+            if len(res) != 1 or res[0][0] in (".notdef", "") or res[0][1] <= 0:
+                bad.append((ch, res))
+        check(not bad, f"{label}: added characters do not shape to one positive-advance glyph: {bad[:4]}")
     # weight-dependent FeatureVariations: below ~608 the default Q/cent/dollar apply;
     # from 609 up the heavy alternates do, while J/j must never gain a locl acute or
     # any other substitution.
@@ -281,6 +300,67 @@ def check_shaping(path):
         got = var_names("JjQq$¢", w)
         check(got == ["J", "j", "Q.varAlt01", "q", "dollar.varAlt01", "cent.varAlt01"],
               f"wght {w}: heavy substitution {got}")
+    # Vietnamese kerning and mark-class inheritance from the Latin base letters.
+    from arko import vietnamese
+    vmap = vietnamese.glyph_base_map()
+    fcmap = TTFont(path).getBestCmap()
+    rev = {gn: chr(cp) for cp, gn in fcmap.items() if gn in vmap}
+    bchar = {}
+    for cp, gn in fcmap.items():
+        if gn in set(vmap.values()):
+            if gn not in bchar or cp < bchar[gn][0]:
+                bchar[gn] = (cp, chr(cp))
+    check(len(vmap) == 68 and len(rev) == 68,
+          f"Vietnamese base map covers {len(rev)}/{len(vmap)} added glyphs in cmap")
+    missing_bases = sorted(set(vmap.values()) - set(bchar))
+    check(not missing_bases, f"Vietnamese base letters missing from cmap: {missing_bases}")
+
+    def base_char(ch):
+        gn = fcmap[ord(ch)]
+        return bchar[vmap[gn]][1] if gn in vmap else ch
+
+    kern_bad = []
+    mark_bad = []
+    kern_seen = 0
+    for w in (400, 900):
+        vf.set_variations({"wght": w})
+
+        def total(text):
+            return sum(a for _, a, _, _ in shape(vf, text))
+
+        def pair_adv(ch1, ch2):
+            return total(ch1 + ch2) - total(ch1) - total(ch2)
+
+        for new, base in vmap.items():
+            if base not in bchar:
+                continue
+            gch, bch = rev[new], bchar[base][1]
+            for left, right in (("{0}", "T"), ("T", "{0}"), ("{0}", "V"),
+                                ("V", "{0}"), (".", "{0}"), ("{0}", ".")):
+                tn = (gch if left == "{0}" else left) + (gch if right == "{0}" else right)
+                tb = (bch if left == "{0}" else left) + (bch if right == "{0}" else right)
+                rn, rb = shape(vf, tn), shape(vf, tb)
+                if (len(rn) != len(rb)
+                        or sum(a for _, a, _, _ in rn) != sum(a for _, a, _, _ in rb)):
+                    kern_bad.append((w, new, left, right,
+                                     sum(a for _, a, _, _ in rn), sum(a for _, a, _, _ in rb)))
+            # External accents on added letters must attach at the base letter's anchor.
+            rn = shape(vf, gch + "\u0301\u0300")
+            rb = shape(vf, bch + "\u0301\u0300")
+            if len(rn) < 2 or len(rb) < 2 or rn[-1] != rb[-1] or rn[-1][0] != "gravecomb":
+                mark_bad.append((w, new, base, rn[-2:], rb[-2:]))
+        # Representative added pairs must really kern, matching their base letters.
+        for a, b in (("\u1EA2", "V"), ("T", "\u1EA2"), ("\u1EA3", "T"),
+                     ("T", "\u1EA3"), ("\u01A0", "T"), ("T", "\u01A0")):
+            want = pair_adv(a, b)
+            base_k = pair_adv(base_char(a), base_char(b))
+            if want != base_k or want >= 0:
+                kern_bad.append((w, a, b, want, base_k))
+            if want < 0:
+                kern_seen += 1
+    check(not kern_bad, f"Vietnamese kerning differs from Latin base: {kern_bad[:5]}")
+    check(kern_seen > 0, "Vietnamese kerning pairs never receive a negative adjustment")
+    check(not mark_bad, f"Vietnamese added letters lose mark attachment: {mark_bad[:3]}")
     # Vietnamese hook above must grow in weight like the base marks (not stay a hairline)
     from fontTools.pens.recordingPen import RecordingPen
     from fontTools.pens.areaPen import AreaPen
@@ -437,6 +517,10 @@ def check_statics(vf):
               f"{label}: macStyle bold/italic bits wrong ({f['head'].macStyle})")
         check(f["OS/2"].usWinAscent == 2480 and f["OS/2"].usWinDescent == 600,
               f"{label}: win metrics {f['OS/2'].usWinAscent}/{f['OS/2'].usWinDescent}")
+        check(f["OS/2"].sxHeight == 1032 and f["OS/2"].sCapHeight == 1448,
+              f"{label}: x/cap height {f['OS/2'].sxHeight}/{f['OS/2'].sCapHeight} != 1032/1448")
+        check(f["glyf"]["x"].yMax == 1032,
+              f"{label}: x glyph top {f['glyf']['x'].yMax} != base 1032")
         check(f["hhea"].ascent == 2480 and f["hhea"].descent == -600,
               f"{label}: hhea metrics {f['hhea'].ascent}/{f['hhea'].descent}")
         check(f.getBestCmap() == vf_cmap, f"{label}: cmap differs from VF")
@@ -563,6 +647,8 @@ def render_checks():
            os.path.join(CHECKS, "proof_vietnamese.png"))
     render(["₡ ₣ ₤ ₦ ₧ ₨ ₪ ₫ ₭ ₮ ₱ ₲ ₴ ₵ ₸ ₹ ₺ ₼ ₽ ₾ ₿ $ ¢ £ ¤ ¥ ₩ €"],
            os.path.join(CHECKS, "proof_currency.png"), size=72)
+    render(["₡₣₤₦₧₨₪₫₭₮₱₲₴₵₸₹₺₼₽₾₿ $¢£¥₩€"],
+           os.path.join(CHECKS, "proof_currency_small.png"), weights=(400, 900), size=26)
     render(["Arkotery Sans — Thin stroke consistency: HIOE $ ¢ £ ¥ € ₡ ₣ ₤ ₦ ₧ ₨ ₪ ₫",
             "Съешь же ещё этих мягких французских булок: Ж ж Ф ф В в Д д Л л",
             "Ả ả Ẩ ẩ Ẫ ẫ Ơ ơ Ư ư Ở ở Ỡ ỡ Ử ử Ữ ữ",
@@ -638,6 +724,10 @@ def check_instances():
         desc = max(inst["OS/2"].usWinDescent, -inst["hhea"].descent)
         check(ymax[0] <= asc, f"wght {w}: top {ymax} exceeds ascent {asc}")
         check(-ymin[0] <= desc, f"wght {w}: bottom {ymin} exceeds descent {desc}")
+        check(inst["OS/2"].sxHeight == 1032 and inst["OS/2"].sCapHeight == 1448,
+              f"wght {w}: OS/2 x/cap {inst['OS/2'].sxHeight}/{inst['OS/2'].sCapHeight} != 1032/1448")
+        check(inst["glyf"]["x"].yMax == 1032,
+              f"wght {w}: x top {inst['glyf']['x'].yMax} != base 1032")
         # hmtx advance matches glyf xMax-based aei? at least all advances positive
         gdef_cls = inst["GDEF"].table.GlyphClassDef.classDefs if "GDEF" in inst and inst["GDEF"].table.GlyphClassDef else {}
         bad_adv = [(gn, a) for gn, (a, lsb) in inst["hmtx"].metrics.items()

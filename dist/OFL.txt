@@ -1,4 +1,4 @@
-Copyright 2026 The Arkotery Sans Project Authors (modifications)
+Copyright 2027 The Arkotery Sans Project Authors (modifications)
 Copyright 2024 The Wanted Sans Project Authors (https://github.com/wanteddev/wanted-sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

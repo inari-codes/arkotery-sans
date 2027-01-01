@@ -10,12 +10,12 @@ from .skeleton import CAP, XH
 
 def _cb(m):
     """thickness of added horizontal overlay bars (slightly lighter than the main cap bar)"""
-    return m.mix(124, 190, thin=73)
+    return m.mix(124, 146, thin=73)
 
 
 def _cv(m):
     """thickness of added vertical overlay stems"""
-    return m.mix(124, 190, thin=80)
+    return m.mix(124, 146, thin=80)
 
 
 def _cs(m):
@@ -119,10 +119,10 @@ def _stroke_polyline(pts, t, flat_end=False):
 def u20A1(m):  # ₡ colon: C with two parallel slashes
     adv = m.adv("C") + m.mix(110, 150)
     c = list(m.base("C"))
-    w = _cb(m)
+    w = m.mix(124, 136, thin=73)
     yb, yt = -m.mix(140, 160), CAP + m.mix(150, 180)
     sl = m.mix(350, 390)
-    sep = m.mix(360, 420)
+    sep = m.mix(360, 300)
     frac = (CAP / 2.0 - yb) / (yt - yb)
     xm = adv / 2.0 - frac * sl
     c.append(_slash(xm - sep / 2.0, yb, yt, sl, w))
@@ -263,16 +263,15 @@ def u20AE(m):  # ₮ tugrik: T crossed by two parallel diagonal strokes
 
 
 def u20B1(m):  # ₱ peso: P with two horizontal bars through the bowl
-    adv = m.adv("P") + m.mix(30, 60)
+    adv = m.adv("P") + m.mix(120, 150)
     c = list(m.base("P"))
     b = _bbox(m, "P")
-    w = _cb(m)
-    bowl_bottom = m.mix(568, 412)
-    span = CAP - bowl_bottom
-    x0 = b[0] - m.mix(150, 180)
-    x1 = b[2] + m.mix(0, 10)
-    for frac in (0.35, 0.65):
-        c.append(_hband(x0, x1, bowl_bottom + frac * span, w))
+    # keep the two bars thin enough to leave three visible bowl openings at Black
+    w = m.mix(124, 96, thin=73)
+    x0 = b[0] - m.mix(150, 150)
+    x1 = b[2] + m.mix(120, 140)
+    for yc in (m.mix(880, 875), m.mix(1130, 1010)):
+        c.append(_hband(x0, x1, yc, w))
     return adv, c
 
 
@@ -438,15 +437,19 @@ def u20BE(m):  # ₾ lari: 270-degree arc open lower-right, baseline foot, two t
     return adv, [arc, foot] + bars
 
 
-def u20BF(m):  # ₿ bitcoin: B with two vertical bars
+def u20BF(m):  # ₿ bitcoin: B with two vertical bars protruding above and below
     adv = m.adv("B") + m.mix(40, 70)
     c = list(m.base("B"))
     b = _bbox(m, "B")
-    w = m.mix(112, 180, thin=80)
+    w = m.mix(112, 140, thin=80)
     wd = b[2] - b[0]
-    for frac in (0.42, 0.68):
+    y_top = CAP + m.mix(150, 180)
+    y_bot = -m.mix(150, 170)
+    for frac in (0.34, 0.55):
         cx = b[0] + wd * frac
-        c.append(m.rect(cx - w / 2.0, -m.mix(150, 170), cx + w / 2.0, CAP + m.mix(150, 180)))
+        # top bar attaches to the top bowl stroke, bottom bar to the base stroke
+        c.append(m.rect(cx - w / 2.0, CAP - m.mix(180, 240), cx + w / 2.0, y_top))
+        c.append(m.rect(cx - w / 2.0, y_bot, cx + w / 2.0, m.mix(180, 240)))
     return adv, c
 
 

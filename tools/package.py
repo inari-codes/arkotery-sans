@@ -331,10 +331,12 @@ def fontlog(font):
         "     stems at Regular (416 at Black), 164-unit cap bars (392 at Black), cap height 1448 and x-height 1032.",
         "  6. Vietnamese extension: 70 glyphs. Adds combining hook above (U+0309) and horn (U+031B),",
         "     four new variable horn letters (Ohorn, ohorn, Uhorn, uhorn), 64 precomposed composites",
-        "     (all 134 precomposed Vietnamese letters are now covered), and extends GPOS mark",
-        "     attachment to hookabovecomb and the horn letters. The hook-above mark is a rounded",
-        "     question-mark arc; circumflex with acute/grave/hook cascades the tone onto the circumflex's",
-        "     upper-right shoulder (inspired by Google Sans Flex). Its outer radius and stroke grow",
+        "     (all 134 precomposed Vietnamese letters are now covered). GPOS mark",
+        "     attachment and kerning are extended to all added letters, composites, hook",
+        "     above and horn letters so they kern and attach marks like their Latin base.",
+        "     The hook-above mark is a rounded question-mark arc; circumflex with",
+        "     acute/grave/hook cascades the tone onto the circumflex's upper-right",
+        "     shoulder (visual study of Google Sans). Its outer radius and stroke grow",
         "     with weight while keeping the inner counter open (60->100 units), so the heavy hook",
         "     never turns into a solid pac-man wedge; the horn mark/letters thicken at heavy weights",
         "     too. Other stacked marks keep 340 units at Regular and gain 60 units of",
@@ -472,8 +474,8 @@ Each static font has the same character set and OpenType features as the variabl
 - `cv03` Closed 4, `cv23` Open 4 (default is closed), `cv10` Double-storey a, `ss07` Single-storey a
   (default is double-storey), `cv04` Geometric u, plus the base's other `cv01`-`cv22` and
   `ss01`-`ss16` sets, `tnum`, `pnum`, `zero`, `frac`, `sups`, `subs`, `case`, `locl` (and more).
-- Combining U+0309 (hook above) and U+031B (horn) are included and taking part in mark positioning;
-  all 134 precomposed Vietnamese letters are present.
+- Combining U+0309 (hook above) and U+031B (horn) are included and take part in mark positioning;
+  all 134 precomposed Vietnamese letters are present and kern like their Latin base letters.
 
 ## Building
 
